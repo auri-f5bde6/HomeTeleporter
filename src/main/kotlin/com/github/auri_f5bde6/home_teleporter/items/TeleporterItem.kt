@@ -2,6 +2,7 @@ package com.github.auri_f5bde6.home_teleporter
 
 import eu.pb4.polymer.core.api.item.PolymerItem
 import com.github.auri_f5bde6.home_teleporter.mixin.accessors.ItemCooldownsAccessor
+import com.github.auri_f5bde6.home_teleporter.registries.HomeTeleporterAttachments
 import net.fabricmc.fabric.api.networking.v1.context.PacketContext
 import net.minecraft.network.chat.Component
 import net.minecraft.server.level.ServerLevel
@@ -23,12 +24,8 @@ import kotlin.math.round
 
 class TeleporterItem(properties: Properties) : Item(properties), PolymerItem {
 
-    fun getMode(itemStack: ItemStack): TeleporterDataComponent.Mode {
-        return TeleporterDataComponent.getOrDefault(itemStack).component1()
-    }
-
-    fun getMode(livingEntity: LivingEntity, hand: InteractionHand): TeleporterDataComponent.Mode {
-        return TeleporterDataComponent.getOrDefault(livingEntity, hand).component1()
+    fun getMode(player: ServerPlayer): TeleporterData.Mode {
+        return TeleporterData.getOrCreate(player).component1()
     }
 
     override fun getPolymerItem(
@@ -38,47 +35,54 @@ class TeleporterItem(properties: Properties) : Item(properties), PolymerItem {
     }
 
     override fun getUseDuration(itemStack: ItemStack, user: LivingEntity): Int {
-        (val mode, val pos) = TeleporterDataComponent.getOrDefault(user, user.usedItemHand)
+        if (user !is ServerPlayer) {
+            return 0
+        }
+
+        (val mode, val pos) = TeleporterData.getOrCreate(user)
 
         return when (mode) {
-            TeleporterDataComponent.Mode.Teleport -> 10 * 20 // TODO: Scale the time required with distance, perhaps logarithmically?
-            TeleporterDataComponent.Mode.Setting -> 3 * 20
+            TeleporterData.Mode.Teleport -> 10 * 20 // TODO: Scale the time required with distance, perhaps logarithmically?
+            TeleporterData.Mode.Setting -> 3 * 20
         }
     }
 
     override fun use(level: Level, player: Player, hand: InteractionHand): InteractionResult {
-        val comp = TeleporterDataComponent.getOrDefault(player, hand)
+        if (player !is ServerPlayer) {
+            return InteractionResult.PASS
+        }
+
+        val comp = TeleporterData.getOrCreate(player)
         if (player.isShiftKeyDown) {
             if (level.isClientSide) {
                 return InteractionResult.SUCCESS
             }
 
             val newMode = when (comp.mode) {
-                TeleporterDataComponent.Mode.Teleport -> {
-                    TeleporterDataComponent.Mode.Setting
+                TeleporterData.Mode.Teleport -> {
+                    TeleporterData.Mode.Setting
                 }
 
-                TeleporterDataComponent.Mode.Setting -> {
+                TeleporterData.Mode.Setting -> {
                     this.removeCooldown(player, player.getItemInHand(hand), comp)
-                    TeleporterDataComponent.Mode.Teleport
+                    TeleporterData.Mode.Teleport
                 }
             }
 
-            TeleporterDataComponent.set(
-                player.getItemInHand(hand),
-                comp.with(mode = newMode, lastShiftStatus = Optional.empty())
-            )
+
+            comp.with(mode = newMode, lastShiftStatus = Optional.empty()).attachTo(player)
+
             player.sendOverlayMessage(Component.literal(newMode.name))
             return InteractionResult.SUCCESS
         } else {
             when (comp.mode) {
-                TeleporterDataComponent.Mode.Teleport -> {
+                TeleporterData.Mode.Teleport -> {
                     if (comp.pos.isEmpty) {
                         player.sendOverlayMessage(Component.literal("Teleport position not set"))
                     }
                 }
 
-                TeleporterDataComponent.Mode.Setting -> {}
+                TeleporterData.Mode.Setting -> {}
             }
             player.startUsingItem(hand)
             return InteractionResult.CONSUME
@@ -86,13 +90,13 @@ class TeleporterItem(properties: Properties) : Item(properties), PolymerItem {
     }
 
     override fun finishUsingItem(itemStack: ItemStack, level: Level, entity: LivingEntity): ItemStack {
-        if (level.isClientSide || entity !is Player) {
+        if (level.isClientSide || entity !is ServerPlayer) {
             return ItemStack.EMPTY
         }
-        (val mode, val pos) = TeleporterDataComponent.getOrDefault(entity, entity.usedItemHand)
+        (val mode, val pos) = TeleporterData.getOrCreate(entity)
 
         return when (mode) {
-            TeleporterDataComponent.Mode.Teleport -> {
+            TeleporterData.Mode.Teleport -> {
                 if (pos.isEmpty) {
                     HomeTeleporter.LOGGER.debug("Trying to teleport to Optional.EMPTY huh ...")
                     itemStack
@@ -104,11 +108,10 @@ class TeleporterItem(properties: Properties) : Item(properties), PolymerItem {
                 }
             }
 
-            TeleporterDataComponent.Mode.Setting -> {
-                TeleporterDataComponent.set(
-                    entity.getItemInHand(entity.usedItemHand),
-                    TeleporterDataComponent(mode, Optional.of(entity.position()), Optional.empty(), Optional.empty())
-                )
+            TeleporterData.Mode.Setting -> {
+                TeleporterData(
+                    mode, Optional.of(entity.position()), Optional.empty(), Optional.empty()
+                ).attachTo(entity)
                 entity.cooldowns.addCooldown(itemStack, Mth.floor(60 * 20.0f))
                 entity.sendOverlayMessage(Component.literal("Switch to teleport mode to use (cooldown only for settings)"))
                 itemStack
@@ -117,18 +120,18 @@ class TeleporterItem(properties: Properties) : Item(properties), PolymerItem {
     }
 
     override fun onUseTick(level: Level, livingEntity: LivingEntity, itemStack: ItemStack, ticksRemaining: Int) {
-        if (level.isClientSide || livingEntity !is Player) {
+        if (level.isClientSide || livingEntity !is ServerPlayer) {
             return
         }
 
         val secondLeft =
             round((this.getUseDuration(itemStack, livingEntity) - livingEntity.ticksUsingItem) / 20.0 * 10.0) / 10.0
-        val mode = getMode(livingEntity, livingEntity.usedItemHand)
+        val mode = getMode(livingEntity)
         livingEntity.sendOverlayMessage(
             Component.literal(
                 when (mode) {
-                    TeleporterDataComponent.Mode.Teleport -> "${secondLeft}s until teleporting"
-                    TeleporterDataComponent.Mode.Setting -> "${secondLeft}s until confirming setting current position" // TODO: Scale the time required with distance, perhaps logarithmically?
+                    TeleporterData.Mode.Teleport -> "${secondLeft}s until teleporting"
+                    TeleporterData.Mode.Setting -> "${secondLeft}s until confirming setting current position" // TODO: Scale the time required with distance, perhaps logarithmically?
                 }
             )
         )
@@ -142,14 +145,14 @@ class TeleporterItem(properties: Properties) : Item(properties), PolymerItem {
         if (level.isClientSide || owner !is ServerPlayer) {
             return
         }
-        val comp = TeleporterDataComponent.getOrDefault(itemStack)
+        val comp = TeleporterData.getOrCreate(owner)
         when (slot) {
             EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND -> {
-                if (owner.isShiftKeyDown){
+                if (owner.isShiftKeyDown) {
                     owner.sendOverlayMessage(Component.literal(comp.mode.name))
                 }
-                if ((owner.isShiftKeyDown != comp.lastShiftStatus.orElse(null)) && comp.mode == TeleporterDataComponent.Mode.Setting) {
-                    val comp = TeleporterDataComponent.getOrDefault(itemStack);
+                if ((owner.isShiftKeyDown != comp.lastShiftStatus.orElse(null)) && comp.mode == TeleporterData.Mode.Setting) {
+                    val comp = TeleporterData.getOrCreate(owner);
 
                     val newComp = if (owner.isShiftKeyDown) {
                         this.removeCooldown(owner, itemStack, comp)
@@ -157,10 +160,7 @@ class TeleporterItem(properties: Properties) : Item(properties), PolymerItem {
                         this.reapplyCooldown(owner, itemStack, comp)
                     }
 
-                    TeleporterDataComponent.set(
-                        itemStack,
-                        (newComp?:return).with(lastShiftStatus = Optional.of(owner.isShiftKeyDown))
-                    )
+                    (newComp ?: return).with(lastShiftStatus = Optional.of(owner.isShiftKeyDown)).attachTo(owner)
                 }
             }
 
@@ -168,26 +168,22 @@ class TeleporterItem(properties: Properties) : Item(properties), PolymerItem {
         }
     }
 
-    private fun reapplyCooldown(player: Player, itemStack: ItemStack, component: TeleporterDataComponent): TeleporterDataComponent? {
+    private fun reapplyCooldown(
+        player: ServerPlayer, itemStack: ItemStack, component: TeleporterData
+    ): TeleporterData? {
         if (component.endTime.isEmpty) {
             return null
         }
 
         val remainer = component.endTime.get() - (player.cooldowns as ItemCooldownsAccessor).tickCount
         player.cooldowns.addCooldown(itemStack, remainer)
-        return TeleporterDataComponent.set(
-            itemStack,
-            component
-        )
+        return component.attachTo(player)
     }
 
-    private fun removeCooldown(player: Player, itemStack: ItemStack, component: TeleporterDataComponent): TeleporterDataComponent? {
+    private fun removeCooldown(player: ServerPlayer, itemStack: ItemStack, component: TeleporterData): TeleporterData? {
         val cooldownGroup = player.cooldowns.getCooldownGroup(itemStack)
         val endTime = (player.cooldowns as ItemCooldownDuck).`home_teleporter$getEndTime`(cooldownGroup) ?: return null
         player.cooldowns.removeCooldown(cooldownGroup)
-        return TeleporterDataComponent.set(
-            itemStack,
-            component.with(endTime = Optional.of(endTime))
-        )
+        return component.with(endTime = Optional.of(endTime)).attachTo(player)
     }
 }
