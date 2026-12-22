@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "package": "com.github.auri_f5bde6.home_teleporter.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "ItemCooldownsMixin",
+    "accessors.ItemCooldownsAccessor"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "overwrites": {
+    "requireAnnotations": true
+	}
+}

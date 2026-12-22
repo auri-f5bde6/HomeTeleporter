@@ -1,0 +1,53 @@
+{
+	"schemaVersion": 1,
+	"id": "home-teleporter",
+	"version": "${version}",
+	"name": "HomeTeleporter",
+	"description": "This is an example description! Tell everyone what your mod is about!",
+	"authors": [
+		"Me!"
+	],
+	"contact": {
+		"homepage": "https://fabricmc.net/",
+		"sources": "https://github.com/FabricMC/fabric-example-mod"
+	},
+	"license": "CC0-1.0",
+	"icon": "assets/home-teleporter/icon.png",
+	"environment": "server",
+	"entrypoints": {
+		"main": [
+			{
+				"value": "com.github.auri_f5bde6.home_teleporter.HomeTeleporter",
+				"adapter": "kotlin"
+			}
+		],
+		"client": [
+			{
+				"value": "com.github.auri_f5bde6.home_teleporter.client.HomeTeleporterClient",
+				"adapter": "kotlin"
+			}
+		],
+		"fabric-datagen": [
+			{
+				"value": "com.github.auri_f5bde6.home_teleporter.client.datagen.HomeTeleporterDataGenerator",
+				"adapter": "kotlin"
+			}
+		]
+	},
+	"mixins": [
+		"home-teleporter.mixins.json",
+		{
+			"config": "home-teleporter.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"accessWidener": "home-teleporter.aw",
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"fabric-api": "*",
+		"fabric-language-kotlin": "*",
+		"polymer-core": "*"
+	}
+}
