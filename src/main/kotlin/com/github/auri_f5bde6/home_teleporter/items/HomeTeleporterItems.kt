@@ -1,5 +1,6 @@
 package com.github.auri_f5bde6.home_teleporter
 
+import com.github.auri_f5bde6.home_teleporter.items.TeleporterItem
 import net.minecraft.core.Registry
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.core.registries.Registries

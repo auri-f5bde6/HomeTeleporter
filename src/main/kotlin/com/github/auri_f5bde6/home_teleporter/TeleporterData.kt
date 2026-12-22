@@ -50,6 +50,9 @@ data class TeleporterData(val mode: Mode, val pos: Optional<Vec3>, val endTime: 
             lastShiftStatus?:this.lastShiftStatus
         )
     }
+    fun withEndTime(endTime: Optional<Int>): TeleporterData{
+        return with(endTime = endTime)
+    }
 
     fun attachTo(player: ServerPlayer): TeleporterData{
         player.setAttached(HomeTeleporterAttachments.TELEPORTER_ATTACHMENT, this)
