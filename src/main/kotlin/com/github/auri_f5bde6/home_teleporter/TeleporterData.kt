@@ -1,22 +1,26 @@
 package com.github.auri_f5bde6.home_teleporter
 
+import com.github.auri_f5bde6.home_teleporter.TeleporterData.Cooldown
 import com.github.auri_f5bde6.home_teleporter.registries.HomeTeleporterAttachments
 import com.mojang.serialization.Codec
 import com.mojang.serialization.codecs.RecordCodecBuilder
 import net.minecraft.network.codec.ByteBufCodecs
-import net.minecraft.network.codec.StreamCodec
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.util.ByIdMap
 import net.minecraft.util.StringRepresentable
-import net.minecraft.world.InteractionHand
-import net.minecraft.world.entity.LivingEntity
-import net.minecraft.world.item.ItemStack
 import net.minecraft.world.phys.Vec3
 import java.util.Optional
 
 
+// TODO: Refactor into multiple small attachments
 @JvmRecord
-data class TeleporterData(val mode: Mode, val pos: Optional<Vec3>, val endTime: Optional<Int>, val lastShiftStatus: Optional<Boolean>) {
+data class TeleporterData(
+    val mode: Mode,
+    val pos: Optional<Vec3>,
+    val settingCooldown: Optional<Cooldown>,
+    val teleportingCooldown: Optional<Cooldown>,
+    val lastShiftStatus: Optional<Boolean>
+) {
     enum class Mode : StringRepresentable {
         @JvmField
         Teleport {
@@ -24,6 +28,7 @@ data class TeleporterData(val mode: Mode, val pos: Optional<Vec3>, val endTime: 
                 return "Teleport"
             }
         },
+
         @JvmField
         Setting {
             override fun getSerializedName(): String {
@@ -42,19 +47,50 @@ data class TeleporterData(val mode: Mode, val pos: Optional<Vec3>, val endTime: 
         }
     }
 
-    fun with(mode: Mode?=null, pos: Optional<Vec3>?=null, endTime: Optional<Int>?=null, lastShiftStatus: Optional<Boolean>?=null): TeleporterData {
-        return TeleporterData(
-            mode?:this.mode,
-            pos?:this.pos,
-            endTime?:this.endTime,
-            lastShiftStatus?:this.lastShiftStatus
-        )
-    }
-    fun withEndTime(endTime: Optional<Int>): TeleporterData{
-        return with(endTime = endTime)
+    @JvmRecord
+    data class Cooldown(val savedAt: Optional<Int>, val remainder: Int){
+        fun with(savedAt: Optional<Int>?=null, remainder: Int?=null): Cooldown{
+            return Cooldown(
+                savedAt?:this.savedAt,
+                remainder?:this.remainder
+            )
+        }
+
+        companion object{
+            @JvmField
+            val CODEC = RecordCodecBuilder.create { builder->
+                builder.group(
+                    Codec.INT.optionalFieldOf("savedAt").forGetter(Cooldown::savedAt),
+                    Codec.INT.fieldOf("remainder").forGetter(Cooldown::remainder)
+                ).apply(builder, ::Cooldown)
+            }
+        }
     }
 
-    fun attachTo(player: ServerPlayer): TeleporterData{
+    fun with(
+        mode: Mode? = null,
+        pos: Optional<Vec3>? = null,
+        settingCooldown: Optional<Cooldown>? = null,
+        teleportingCooldown: Optional<Cooldown>? = null,
+        lastShiftStatus: Optional<Boolean>? = null
+    ): TeleporterData {
+        return TeleporterData(
+            mode ?: this.mode,
+            pos ?: this.pos,
+            settingCooldown ?: this.settingCooldown,
+            teleportingCooldown ?: this.teleportingCooldown,
+            lastShiftStatus ?: this.lastShiftStatus
+        )
+    }
+
+    fun withSettingCooldown(settingCooldown: Optional<Cooldown>): TeleporterData {
+        return with(settingCooldown = settingCooldown)
+    }
+    fun withTeleportingCooldown(teleportingCooldown: Optional<Cooldown>): TeleporterData {
+        return with(teleportingCooldown = teleportingCooldown)
+    }
+
+    fun attachTo(player: ServerPlayer): TeleporterData {
         player.setAttached(HomeTeleporterAttachments.TELEPORTER_ATTACHMENT, this)
         return this
     }
@@ -65,19 +101,22 @@ data class TeleporterData(val mode: Mode, val pos: Optional<Vec3>, val endTime: 
             builder.group(
                 Mode.CODEC.fieldOf("mode").forGetter(TeleporterData::mode),
                 Vec3.CODEC.optionalFieldOf("pos").forGetter(TeleporterData::pos),
-                Codec.INT.optionalFieldOf("savedCooldown").forGetter(TeleporterData::endTime),
+                Cooldown.CODEC.optionalFieldOf("settingCooldown").forGetter(TeleporterData::settingCooldown),
+                Cooldown.CODEC.optionalFieldOf("teleportingCooldown").forGetter(TeleporterData::teleportingCooldown),
                 Codec.BOOL.optionalFieldOf("lastShiftStatus").forGetter(TeleporterData::lastShiftStatus),
             ).apply(builder, ::TeleporterData)
         }
 
-        @JvmField
+        /*@JvmField
         val STREAM_CODEC = StreamCodec.composite(
             Mode.STREAM_CODEC, TeleporterData::mode,
             Vec3.STREAM_CODEC.apply(ByteBufCodecs::optional), TeleporterData::pos,
-            ByteBufCodecs.INT.apply(ByteBufCodecs::optional), TeleporterData::endTime,
+            ByteBufCodecs.INT.apply(ByteBufCodecs::optional), TeleporterData::settingEndTime,
+            ByteBufCodecs.INT.apply(ByteBufCodecs::optional), TeleporterData::teleportEndTime,
             ByteBufCodecs.BOOL.apply(ByteBufCodecs::optional), TeleporterData::lastShiftStatus,
             ::TeleporterData
-        )
+        )*/
+
         fun getOrCreate(player: ServerPlayer): TeleporterData {
             return player.getAttachedOrCreate(HomeTeleporterAttachments.TELEPORTER_ATTACHMENT)
         }

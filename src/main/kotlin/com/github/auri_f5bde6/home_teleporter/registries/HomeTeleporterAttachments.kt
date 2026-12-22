@@ -11,7 +11,7 @@ object HomeTeleporterAttachments {
         HomeTeleporter.id("teleporter")
     ) { builder ->
         builder.initializer {
-                TeleporterData(Mode.Setting, Optional.empty(), Optional.empty(), Optional.empty())
+                TeleporterData(Mode.Setting, Optional.empty(), Optional.empty(), Optional.empty() ,Optional.empty())
             }.persistent(TeleporterData.CODEC).copyOnDeath()
     }
 }

@@ -66,7 +66,7 @@ class TeleporterItem(properties: Properties) : Item(properties), PolymerItem {
                 }
 
                 TeleporterData.Mode.Setting -> {
-                    this.removeSettingCooldown(player, player.getItemInHand(hand), comp)
+                    saveCooldown(player, player.getItemInHand(hand), comp)
                     TeleporterData.Mode.Teleport
                 }
             }
@@ -95,15 +95,15 @@ class TeleporterItem(properties: Properties) : Item(properties), PolymerItem {
         if (level.isClientSide || entity !is ServerPlayer) {
             return ItemStack.EMPTY
         }
-        (val mode, val pos) = TeleporterData.getOrCreate(entity)
+        val comp = TeleporterData.getOrCreate(entity)
 
-        return when (mode) {
+        return when (comp.mode) {
             TeleporterData.Mode.Teleport -> {
-                if (pos.isEmpty) {
+                if (comp.pos.isEmpty) {
                     HomeTeleporter.LOGGER.debug("Trying to teleport to Optional.EMPTY huh ...")
                     itemStack
                 } else {
-                    val pos = pos.get()
+                    val pos = comp.pos.get()
                     entity.teleportTo(pos.x, pos.y, pos.z)
                     level.levelEvent(2003, entity.blockPosition(), 0)
                     ItemStack.EMPTY
@@ -111,9 +111,7 @@ class TeleporterItem(properties: Properties) : Item(properties), PolymerItem {
             }
 
             TeleporterData.Mode.Setting -> {
-                TeleporterData(
-                    mode, Optional.of(entity.position()), Optional.empty(), Optional.empty()
-                ).attachTo(entity)
+                comp.with(pos = Optional.of(entity.position())).attachTo(entity)
                 entity.cooldowns.addCooldown(itemStack, Mth.floor(60 * 20.0f))
                 entity.sendOverlayMessage(Component.literal("Switch to teleport mode to use (cooldown only for settings)"))
                 itemStack
@@ -153,13 +151,13 @@ class TeleporterItem(properties: Properties) : Item(properties), PolymerItem {
                 if (owner.isShiftKeyDown) {
                     owner.sendOverlayMessage(Component.literal(comp.mode.name))
                 }
-                if ((owner.isShiftKeyDown != comp.lastShiftStatus.orElse(null)) && comp.mode == TeleporterData.Mode.Setting) {
+                if ((owner.isShiftKeyDown != comp.lastShiftStatus.orElse(null))) {
                     val comp = TeleporterData.getOrCreate(owner);
 
                     val newComp = if (owner.isShiftKeyDown) {
-                        this.removeSettingCooldown(owner, itemStack, comp)
+                        saveCooldown(owner, itemStack, comp)
                     } else {
-                        this.reapplySettingCooldown(owner, itemStack, comp)
+                        reapplyCooldown(owner, itemStack, comp)
                     }
 
                     (newComp ?: return).with(lastShiftStatus = Optional.of(owner.isShiftKeyDown)).attachTo(owner)
@@ -170,44 +168,55 @@ class TeleporterItem(properties: Properties) : Item(properties), PolymerItem {
         }
     }
 
+    companion object {
+        private fun reapplyCooldown(
+            player: ServerPlayer,
+            itemStack: ItemStack,
+            component: TeleporterData
+        ): TeleporterData? {
+            val f = when (component.mode) {
+                TeleporterData.Mode.Teleport -> TeleporterData::teleportingCooldown
+                TeleporterData.Mode.Setting -> TeleporterData::settingCooldown
+            }
 
-    private fun reapplyCooldown(
-        endTime: (TeleporterData) -> Optional<Int>,
-        player: ServerPlayer,
-        itemStack: ItemStack,
-        component: TeleporterData
-    ): TeleporterData? {
-        if (endTime(component).isEmpty) {
-            return null
+            val cooldown = f(component)
+            if (cooldown.isEmpty) {
+                return null
+            }
+            (val savedAt, val remainder) = cooldown.get()
+
+            val final = if (savedAt.isPresent) {
+                val tickElapsed = (player.cooldowns as ItemCooldownsAccessor).tickCount - savedAt.get()
+                if (tickElapsed >= remainder) {
+                    return component
+                }
+                remainder - tickElapsed
+            } else {
+                remainder
+            }
+
+            player.cooldowns.addCooldown(itemStack, final)
+            return component.attachTo(player)
         }
 
-        val remainer = endTime(component).get() - (player.cooldowns as ItemCooldownsAccessor).tickCount
-        player.cooldowns.addCooldown(itemStack, remainer)
-        return component.attachTo(player)
-    }
+        private fun saveCooldown(
+            player: ServerPlayer, itemStack: ItemStack, component: TeleporterData
+        ): TeleporterData? {
+            val cooldownGroup = player.cooldowns.getCooldownGroup(itemStack)
+            val endTime =
+                (player.cooldowns as ItemCooldownDuck).`home_teleporter$getEndTime`(cooldownGroup) ?: return null
+            val tickCount = (player.cooldowns as ItemCooldownsAccessor).tickCount
+            if (endTime <= tickCount) {
+                return null
+            }
+            player.cooldowns.removeCooldown(cooldownGroup)
 
-    private fun reapplySettingCooldown(
-        player: ServerPlayer, itemStack: ItemStack, component: TeleporterData
-    ): TeleporterData? {
-        return reapplyCooldown(TeleporterData::endTime, player, itemStack, component)
-    }
+            val f = when (component.mode) {
+                TeleporterData.Mode.Teleport -> component::withTeleportingCooldown
+                TeleporterData.Mode.Setting -> component::withSettingCooldown
+            }
 
-    private fun removeCooldown(
-        f: (Optional<Int>) -> TeleporterData,
-        player: ServerPlayer,
-        itemStack: ItemStack
-    ): TeleporterData? {
-        val cooldownGroup = player.cooldowns.getCooldownGroup(itemStack)
-        val endTime = (player.cooldowns as ItemCooldownDuck).`home_teleporter$getEndTime`(cooldownGroup) ?: return null
-        player.cooldowns.removeCooldown(cooldownGroup)
-        return f(Optional.of(endTime)).attachTo(player)
-    }
-
-    private fun removeSettingCooldown(
-        player: ServerPlayer,
-        itemStack: ItemStack,
-        component: TeleporterData
-    ): TeleporterData? {
-        return removeCooldown(component::withEndTime, player, itemStack)
+            return f(Optional.of(TeleporterData.Cooldown(Optional.of(tickCount), endTime - tickCount))).attachTo(player)
+        }
     }
 }
