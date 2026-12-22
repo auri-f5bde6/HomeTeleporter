@@ -12,6 +12,7 @@ object HomeTeleporter : ModInitializer {
 	override fun onInitialize() {
 		HomeTeleporterComponents.initialize()
 		HomeTeleporterItems.initialize()
+		HomeTeleporterEventHandler.initialize()
 	}
 
 	fun id(path: String): Identifier

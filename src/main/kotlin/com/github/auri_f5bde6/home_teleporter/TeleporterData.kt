@@ -1,6 +1,5 @@
 package com.github.auri_f5bde6.home_teleporter
 
-import com.github.auri_f5bde6.home_teleporter.TeleporterData.Cooldown
 import com.github.auri_f5bde6.home_teleporter.registries.HomeTeleporterAttachments
 import com.mojang.serialization.Codec
 import com.mojang.serialization.codecs.RecordCodecBuilder
@@ -47,6 +46,8 @@ data class TeleporterData(
         }
     }
 
+
+    /// savedAt should only ever be empty if the player have logged out, should be filled at all time when player is online
     @JvmRecord
     data class Cooldown(val savedAt: Optional<Int>, val remainder: Int){
         fun with(savedAt: Optional<Int>?=null, remainder: Int?=null): Cooldown{
@@ -63,6 +64,13 @@ data class TeleporterData(
                     Codec.INT.optionalFieldOf("savedAt").forGetter(Cooldown::savedAt),
                     Codec.INT.fieldOf("remainder").forGetter(Cooldown::remainder)
                 ).apply(builder, ::Cooldown)
+            }
+
+            fun setSavedAt(cooldown: Optional<Cooldown>, savedAt: Optional<Int>): Optional<Cooldown>{
+                return cooldown.map{c -> Cooldown(savedAt, c.remainder) }
+            }
+            fun setSavedAt(cooldown: Optional<Cooldown>, savedAt: Int): Optional<Cooldown>{
+                return setSavedAt(cooldown, Optional.of(savedAt))
             }
         }
     }

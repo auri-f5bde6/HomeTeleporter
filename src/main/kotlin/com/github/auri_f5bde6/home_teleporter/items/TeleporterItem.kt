@@ -41,7 +41,7 @@ class TeleporterItem(properties: Properties) : Item(properties), PolymerItem {
             return 0
         }
 
-        (val mode, val pos) = TeleporterData.getOrCreate(user)
+        (val mode) = TeleporterData.getOrCreate(user)
 
         return when (mode) {
             TeleporterData.Mode.Teleport -> 10 * 20 // TODO: Scale the time required with distance, perhaps logarithmically?
@@ -54,7 +54,7 @@ class TeleporterItem(properties: Properties) : Item(properties), PolymerItem {
             return InteractionResult.PASS
         }
 
-        val comp = TeleporterData.getOrCreate(player)
+        var comp = TeleporterData.getOrCreate(player)
         if (player.isShiftKeyDown) {
             if (level.isClientSide) {
                 return InteractionResult.SUCCESS
@@ -62,6 +62,7 @@ class TeleporterItem(properties: Properties) : Item(properties), PolymerItem {
 
             val newMode = when (comp.mode) {
                 TeleporterData.Mode.Teleport -> {
+                    saveCooldown(player, player.getItemInHand(hand), comp)
                     TeleporterData.Mode.Setting
                 }
 
@@ -72,8 +73,9 @@ class TeleporterItem(properties: Properties) : Item(properties), PolymerItem {
             }
 
 
-            comp.with(mode = newMode, lastShiftStatus = Optional.empty()).attachTo(player)
-
+            comp = comp.with(mode = newMode, lastShiftStatus = Optional.empty())
+            comp = reapplyCooldown(player, player.getItemInHand(hand), comp)?:comp
+            comp.attachTo(player)
             player.sendOverlayMessage(Component.literal(newMode.name))
             return InteractionResult.SUCCESS
         } else {
@@ -152,7 +154,7 @@ class TeleporterItem(properties: Properties) : Item(properties), PolymerItem {
                     owner.sendOverlayMessage(Component.literal(comp.mode.name))
                 }
                 if ((owner.isShiftKeyDown != comp.lastShiftStatus.orElse(null))) {
-                    val comp = TeleporterData.getOrCreate(owner);
+                    val comp = TeleporterData.getOrCreate(owner)
 
                     val newComp = if (owner.isShiftKeyDown) {
                         saveCooldown(owner, itemStack, comp)
@@ -169,7 +171,7 @@ class TeleporterItem(properties: Properties) : Item(properties), PolymerItem {
     }
 
     companion object {
-        private fun reapplyCooldown(
+        fun reapplyCooldown(
             player: ServerPlayer,
             itemStack: ItemStack,
             component: TeleporterData
@@ -199,7 +201,7 @@ class TeleporterItem(properties: Properties) : Item(properties), PolymerItem {
             return component.attachTo(player)
         }
 
-        private fun saveCooldown(
+        fun saveCooldown(
             player: ServerPlayer, itemStack: ItemStack, component: TeleporterData
         ): TeleporterData? {
             val cooldownGroup = player.cooldowns.getCooldownGroup(itemStack)
