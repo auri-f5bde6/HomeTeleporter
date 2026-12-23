@@ -19,7 +19,7 @@ object HomeTeleporterItems {
     @JvmField
     val TELEPORTER = registerItem(
         "teleporter",
-        { p -> TeleporterItem(p,  1 * 60 * 20, 1 * 60 * 20) },
+        { p -> TeleporterItem(p, 60 * 60 * 20, 40 * 60 * 20, 3 * 20, 10 * 20) },
         Item.Properties()
             .stacksTo(1)
             .durability(2)
@@ -29,7 +29,7 @@ object HomeTeleporterItems {
     @JvmField
     val ENHANCED_TELEPORTER = registerItem(
         "enhanced_teleporter",
-        { p -> TeleporterItem(p, floor(0.5f *60f * 20f).toInt(), floor(0.7f *60f * 20f).toInt()) },
+        { p -> TeleporterItem(p, 30 * 60 * 20, 15 * 60 * 20, 2 * 20, 5 * 20) },
         Item.Properties()
             .stacksTo(1)
             .durability(20)

@@ -25,7 +25,7 @@ import net.minecraft.world.level.Level
 import java.util.Optional
 import kotlin.math.round
 
-class TeleporterItem(properties: Properties, val settingCooldown: Int, val teleportCooldown: Int) : Item(properties), PolymerItem {
+class TeleporterItem(properties: Properties, val settingCooldown: Int, val teleportCooldown: Int, val settingUseDuration: Int, val teleportUseDuration: Int) : Item(properties), PolymerItem {
 
     fun getMode(player: ServerPlayer): TeleporterData.Mode {
         return TeleporterData.getOrCreate(player).component1()
@@ -45,8 +45,8 @@ class TeleporterItem(properties: Properties, val settingCooldown: Int, val telep
         (val mode) = TeleporterData.getOrCreate(user)
 
         return when (mode) {
-            TeleporterData.Mode.Teleport -> 10 * 20 // TODO: Scale the time required with distance, perhaps logarithmically?
-            TeleporterData.Mode.Setting -> 3 * 20
+            TeleporterData.Mode.Teleport -> teleportUseDuration // TODO: Scale the time required with distance, perhaps logarithmically?
+            TeleporterData.Mode.Setting -> settingUseDuration
         }
     }
 
