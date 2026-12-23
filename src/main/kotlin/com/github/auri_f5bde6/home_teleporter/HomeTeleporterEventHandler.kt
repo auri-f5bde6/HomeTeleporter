@@ -2,11 +2,15 @@ package com.github.auri_f5bde6.home_teleporter
 
 import com.github.auri_f5bde6.home_teleporter.items.TeleporterItem
 import com.github.auri_f5bde6.home_teleporter.mixin.accessors.ItemCooldownsAccessor
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents
 import net.fabricmc.fabric.api.networking.v1.PacketSender
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents
 import net.minecraft.server.MinecraftServer
+import net.minecraft.server.level.ServerPlayer
 import net.minecraft.server.network.ServerGamePacketListenerImpl
-import java.util.Optional
+import net.minecraft.world.damagesource.DamageSource
+import net.minecraft.world.entity.LivingEntity
+import java.util.*
 
 // Janky workaround for MC-111801
 object HomeTeleporterEventHandler {
@@ -41,8 +45,26 @@ object HomeTeleporterEventHandler {
         )
     }
 
+    fun afterDamage(
+        entity: LivingEntity,
+        source: DamageSource,
+        baseDamageTaken: Float,
+        damageTaken: Float,
+        blocked: Boolean
+    ){
+        if (entity !is ServerPlayer) {
+            return
+        }
+
+        if (entity.isUsingItem && entity.getItemInHand(entity.usedItemHand).`is`(HomeTeleporterItems.TELEPORTER)){
+            entity.stopUsingItem()
+        }
+    }
+
+
     fun initialize() {
         ServerPlayConnectionEvents.JOIN.register(ServerPlayConnectionEvents.Join(::onPlayerReady))
         ServerPlayConnectionEvents.DISCONNECT.register(ServerPlayConnectionEvents.Disconnect(::onPlayDisconnect))
+        ServerLivingEntityEvents.AFTER_DAMAGE.register(ServerLivingEntityEvents.AfterDamage(::afterDamage))
     }
 }
