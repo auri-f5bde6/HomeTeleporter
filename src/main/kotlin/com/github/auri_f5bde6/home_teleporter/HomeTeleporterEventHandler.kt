@@ -27,7 +27,7 @@ object HomeTeleporterEventHandler {
         )
 
         // Apply the cooldown of current mode
-        TeleporterItem.reapplyCooldown(player, HomeTeleporterItems.TELEPORTER.defaultInstance, comp)
+        TeleporterItem.reapplyCooldown(player, comp)
     }
 
     fun onPlayDisconnect(listener: ServerGamePacketListenerImpl, server: MinecraftServer) {
@@ -37,7 +37,7 @@ object HomeTeleporterEventHandler {
         var comp = TeleporterData.getOrCreate(player)
 
         // Save the current cooldown onto attachment
-        TeleporterItem.saveCooldown(player, HomeTeleporterItems.TELEPORTER.defaultInstance, comp)
+        TeleporterItem.saveCooldown(player, comp)
 
         comp = comp.with(
             settingCooldown = TeleporterData.Cooldown.setSavedAt(comp.settingCooldown, Optional.empty()),
@@ -56,7 +56,7 @@ object HomeTeleporterEventHandler {
             return
         }
 
-        if (entity.isUsingItem && entity.getItemInHand(entity.usedItemHand).`is`(HomeTeleporterItems.TELEPORTER)){
+        if (entity.isUsingItem && entity.getItemInHand(entity.usedItemHand).`is`(ItemTags.TELEPORTER)){
             entity.stopUsingItem()
         }
     }

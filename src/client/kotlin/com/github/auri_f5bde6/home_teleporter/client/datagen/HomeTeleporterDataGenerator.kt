@@ -8,5 +8,7 @@ object HomeTeleporterDataGenerator : DataGeneratorEntrypoint {
 		val pack = fabricDataGenerator.createPack()
 		pack.addProvider(::HomeTeleporterModelProvider)
 		pack.addProvider(::HomeTeleporterEnglishLangProvider)
+		pack.addProvider(::RecipeGenerator)
+		pack.addProvider(::TagsProvider)
 	}
 }

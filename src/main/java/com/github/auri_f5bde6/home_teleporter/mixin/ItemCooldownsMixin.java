@@ -1,10 +1,11 @@
 package com.github.auri_f5bde6.home_teleporter.mixin;
 
+import com.github.auri_f5bde6.home_teleporter.HomeTeleporterItems;
+import com.github.auri_f5bde6.home_teleporter.ItemTags;
+import com.github.auri_f5bde6.home_teleporter.items.TeleporterItem;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.github.auri_f5bde6.home_teleporter.HomeTeleporterItems;
 import com.github.auri_f5bde6.home_teleporter.ItemCooldownDuck;
-import com.github.auri_f5bde6.home_teleporter.TeleporterData;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemCooldowns;
 import net.minecraft.world.item.ItemStack;
@@ -30,16 +31,17 @@ public abstract class ItemCooldownsMixin implements ItemCooldownDuck {
 
     @Unique
     @Nullable
-    public Integer home_teleporter$getEndTime(final Identifier cooldownGroup){
+    public Integer home_teleporter$getEndTime(final Identifier cooldownGroup) {
         final var c = cooldowns.get(cooldownGroup);
-        if (c == null){
+        if (c == null) {
             return null;
         }
         return c.endTime();
     }
+
     @Unique
     @Nullable
-    public Integer home_teleporter$getEndTime(final ItemStack item){
+    public Integer home_teleporter$getEndTime(final ItemStack item) {
         return home_teleporter$getEndTime(this.getCooldownGroup(item));
     }
 }

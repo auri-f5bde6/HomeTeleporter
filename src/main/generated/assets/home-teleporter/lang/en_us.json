@@ -5,5 +5,6 @@
   "home-teleporter.teleporter.overlay.countdown.setting.teleport": "%ss until teleporting",
   "home-teleporter.teleporter.overlay.position_unset": "Teleport position not set",
   "home-teleporter.teleporter.overlay.setting_cooldown": "Switch to teleport mode to use (cooldown only for settings)",
-  "item.home-teleporter.teleporter": "Teleporter"
+  "item.home-teleporter.enhanced_teleporter": "Enhanced Teleporter",
+  "item.home-teleporter.teleporter": "Basic Teleporter"
 }

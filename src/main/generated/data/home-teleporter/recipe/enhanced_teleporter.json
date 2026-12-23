@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "D": "minecraft:diamond",
+    "L": "minecraft:lapis_lazuli",
+    "P": "#minecraft:planks"
+  },
+  "pattern": [
+    " L ",
+    "LDL",
+    "PPP"
+  ],
+  "result": {
+    "id": "home-teleporter:enhanced_teleporter"
+  }
+}

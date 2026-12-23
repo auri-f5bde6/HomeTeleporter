@@ -4,6 +4,7 @@
   "compatibilityLevel": "JAVA_25",
   "mixins": [
     "ItemCooldownsMixin",
+    "ItemStacksMixin",
     "accessors.ItemCooldownsAccessor"
   ],
   "injectors": {
