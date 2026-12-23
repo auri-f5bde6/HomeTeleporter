@@ -41,6 +41,8 @@ dependencies {
 
 	implementation("eu.pb4:polymer-core:${providers.gradleProperty("polymer_version").get()}")
     implementation("eu.pb4:polymer-autohost:${providers.gradleProperty("polymer_version").get()}")
+    implementation("xyz.nucleoid:server-translations-api:${providers.gradleProperty("server_translation_version").get()}")
+
 }
 
 tasks.processResources {

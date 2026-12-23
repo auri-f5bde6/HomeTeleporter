@@ -1,0 +1,9 @@
+{
+  "home-teleporter.teleporter.mode.setting": "Setting",
+  "home-teleporter.teleporter.mode.teleport": "Teleport",
+  "home-teleporter.teleporter.overlay.countdown.setting": "%ss until confirming setting current position",
+  "home-teleporter.teleporter.overlay.countdown.setting.teleport": "%ss until teleporting",
+  "home-teleporter.teleporter.overlay.position_unset": "Teleport position not set",
+  "home-teleporter.teleporter.overlay.setting_cooldown": "Switch to teleport mode to use (cooldown only for settings)",
+  "item.home-teleporter.teleporter": "Teleporter"
+}

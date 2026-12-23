@@ -3,6 +3,7 @@ package com.github.auri_f5bde6.home_teleporter.items
 import com.github.auri_f5bde6.home_teleporter.HomeTeleporter
 import com.github.auri_f5bde6.home_teleporter.ItemCooldownDuck
 import com.github.auri_f5bde6.home_teleporter.TeleporterData
+import com.github.auri_f5bde6.home_teleporter.TranslationKey
 import eu.pb4.polymer.core.api.item.PolymerItem
 import com.github.auri_f5bde6.home_teleporter.mixin.accessors.ItemCooldownsAccessor
 import net.fabricmc.fabric.api.networking.v1.context.PacketContext
@@ -76,13 +77,13 @@ class TeleporterItem(properties: Properties) : Item(properties), PolymerItem {
             comp = comp.with(mode = newMode, lastShiftStatus = Optional.empty())
             comp = reapplyCooldown(player, player.getItemInHand(hand), comp)?:comp
             comp.attachTo(player)
-            player.sendOverlayMessage(Component.literal(newMode.name))
+            player.sendOverlayMessage(TranslationKey.from(newMode).get())
             return InteractionResult.SUCCESS
         } else {
             when (comp.mode) {
                 TeleporterData.Mode.Teleport -> {
                     if (comp.pos.isEmpty) {
-                        player.sendOverlayMessage(Component.literal("Teleport position not set"))
+                        player.sendOverlayMessage(TranslationKey.POSITION_UNSET.get())
                     }
                 }
 
@@ -118,7 +119,7 @@ class TeleporterItem(properties: Properties) : Item(properties), PolymerItem {
             TeleporterData.Mode.Setting -> {
                 comp.with(pos = Optional.of(entity.position())).attachTo(entity)
                 entity.cooldowns.addCooldown(itemStack, Mth.floor(60 * 20.0f))
-                entity.sendOverlayMessage(Component.literal("Switch to teleport mode to use (cooldown only for settings)"))
+                entity.sendOverlayMessage(TranslationKey.SETTING_COOLDOWN.get())
                 itemStack
             }
         }
@@ -133,12 +134,11 @@ class TeleporterItem(properties: Properties) : Item(properties), PolymerItem {
             round((this.getUseDuration(itemStack, livingEntity) - livingEntity.ticksUsingItem) / 20.0 * 10.0) / 10.0
         val mode = getMode(livingEntity)
         livingEntity.sendOverlayMessage(
-            Component.literal(
                 when (mode) {
-                    TeleporterData.Mode.Teleport -> "${secondLeft}s until teleporting"
-                    TeleporterData.Mode.Setting -> "${secondLeft}s until confirming setting current position" // TODO: Scale the time required with distance, perhaps logarithmically?
+                    TeleporterData.Mode.Teleport -> TranslationKey.TELEPORT_COUNTDOWN.get(secondLeft)
+                    TeleporterData.Mode.Setting -> TranslationKey.SETTING_COUNTDOWN.get(secondLeft)
                 }
-            )
+
         )
     }
 
@@ -154,7 +154,7 @@ class TeleporterItem(properties: Properties) : Item(properties), PolymerItem {
         when (slot) {
             EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND -> {
                 if (owner.isShiftKeyDown) {
-                    owner.sendOverlayMessage(Component.literal(comp.mode.name))
+                    owner.sendOverlayMessage(TranslationKey.from(comp.mode).get())
                 }
                 if ((owner.isShiftKeyDown != comp.lastShiftStatus.orElse(null))) {
                     val comp = TeleporterData.getOrCreate(owner)

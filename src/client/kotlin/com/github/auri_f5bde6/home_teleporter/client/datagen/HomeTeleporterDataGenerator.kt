@@ -7,5 +7,6 @@ object HomeTeleporterDataGenerator : DataGeneratorEntrypoint {
 	override fun onInitializeDataGenerator(fabricDataGenerator: FabricDataGenerator) {
 		val pack = fabricDataGenerator.createPack()
 		pack.addProvider(::HomeTeleporterModelProvider)
+		pack.addProvider(::HomeTeleporterEnglishLangProvider)
 	}
 }
