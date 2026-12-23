@@ -108,7 +108,10 @@ class TeleporterItem(properties: Properties) : Item(properties), PolymerItem {
                     val pos = comp.pos.get()
                     entity.teleportTo(pos.x, pos.y, pos.z)
                     level.levelEvent(2003, entity.blockPosition(), 0)
-                    ItemStack.EMPTY
+                    val new = itemStack.copy()
+                    new.damageValue+=1
+                    entity.cooldowns.addCooldown(itemStack, Mth.floor(60 * 20.0f))
+                    new
                 }
             }
 

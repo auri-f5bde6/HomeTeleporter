@@ -11,7 +11,7 @@ import net.minecraft.world.item.Item
 
 object HomeTeleporterItems {
     @JvmField
-    val TELEPORTER = registerItem("teleporter", ::TeleporterItem, Item.Properties().stacksTo(1))
+    val TELEPORTER = registerItem("teleporter", ::TeleporterItem, Item.Properties().stacksTo(1).durability(20))
 
     private fun registerItem(
         name: String,
