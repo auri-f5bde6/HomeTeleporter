@@ -1,5 +1,6 @@
 package com.github.auri_f5bde6.home_teleporter
 
+import eu.pb4.polymer.resourcepack.api.PolymerResourcePackUtils
 import net.fabricmc.api.ModInitializer
 import net.minecraft.resources.Identifier
 import org.slf4j.LoggerFactory
@@ -13,6 +14,7 @@ object HomeTeleporter : ModInitializer {
 		HomeTeleporterComponents.initialize()
 		HomeTeleporterItems.initialize()
 		HomeTeleporterEventHandler.initialize()
+		PolymerResourcePackUtils.addModAssets(MOD_ID)
 	}
 
 	fun id(path: String): Identifier

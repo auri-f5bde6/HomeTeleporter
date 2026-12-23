@@ -40,6 +40,7 @@ dependencies {
     implementation("net.fabricmc:fabric-language-kotlin:${providers.gradleProperty("fabric_kotlin_version").get()}")
 
 	implementation("eu.pb4:polymer-core:${providers.gradleProperty("polymer_version").get()}")
+    implementation("eu.pb4:polymer-autohost:${providers.gradleProperty("polymer_version").get()}")
 }
 
 tasks.processResources {
