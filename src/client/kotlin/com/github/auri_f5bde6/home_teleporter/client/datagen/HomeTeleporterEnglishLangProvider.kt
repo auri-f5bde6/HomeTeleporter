@@ -22,8 +22,13 @@ class HomeTeleporterEnglishLangProvider(output: FabricPackOutput, registryLookup
         translationBuilder.add(TranslationKey.TELEPORT_COUNTDOWN,"%ss until teleporting")
         translationBuilder.add(TranslationKey.SETTING_COUNTDOWN, "%ss until confirming setting current position")
 
+        translationBuilder.add(TranslationKey.MODE, " Mode") // space because we want "Teleport Mode" not "TeleportMode"
         translationBuilder.add(TranslationKey.TELEPORT_MODE, "Teleport")
         translationBuilder.add(TranslationKey.SETTING_MODE, "Setting")
+
+        translationBuilder.add(TranslationKey.HOWTO_TOOLTIP, "To switch between mode, crouch and right click")
+        translationBuilder.add(TranslationKey.SETTING_TOOLTIP, "Right click item while standing up to set the current position as home")
+        translationBuilder.add(TranslationKey.TELEPORT_TOOLTIP, "Right click item while standing up to teleport home")
     }
 }
 

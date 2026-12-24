@@ -7,10 +7,12 @@ import com.github.auri_f5bde6.home_teleporter.TranslationKey
 import eu.pb4.polymer.core.api.item.PolymerItem
 import com.github.auri_f5bde6.home_teleporter.mixin.accessors.ItemCooldownsAccessor
 import net.fabricmc.fabric.api.networking.v1.context.PacketContext
+import net.minecraft.ChatFormatting
+import net.minecraft.core.component.DataComponents
 import net.minecraft.network.chat.Component
+import net.minecraft.network.chat.Style
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
-import net.minecraft.util.Mth
 import net.minecraft.world.InteractionHand
 import net.minecraft.world.InteractionResult
 import net.minecraft.world.entity.Entity
@@ -21,12 +23,10 @@ import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.ItemUseAnimation
 import net.minecraft.world.item.Items
-import net.minecraft.world.item.TooltipFlag
-import net.minecraft.world.item.component.TooltipDisplay
+import net.minecraft.world.item.component.ItemLore
 import net.minecraft.world.item.component.UseCooldown
 import net.minecraft.world.level.Level
 import java.util.Optional
-import java.util.function.Consumer
 import kotlin.math.round
 
 class TeleporterItem(
@@ -83,7 +83,7 @@ class TeleporterItem(
                 }
             }
 
-
+            player.getItemInHand(hand).set(DataComponents.LORE, getLore(newMode))
             comp = comp.with(mode = newMode, lastShiftStatus = Optional.empty())
             comp = reapplyCooldown(player, comp) ?: comp
             comp.attachTo(player)
@@ -161,6 +161,12 @@ class TeleporterItem(
             return
         }
         val comp = TeleporterData.getOrCreate(owner)
+
+        val lore = itemStack.get(DataComponents.LORE)
+        if (lore == null || lore.lines.isEmpty()) {
+            itemStack.set(DataComponents.LORE, getLore(comp.mode))
+        }
+
         when (slot) {
             EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND -> {
                 if (owner.isShiftKeyDown) {
@@ -238,7 +244,21 @@ class TeleporterItem(
                 TeleporterData.Mode.Setting -> component::withSettingCooldown
             }
 
-            return f(Optional.of(TeleporterData.Cooldown(Optional.of(tickCount), endTime - tickCount))).attachTo(player)
+            return f(Optional.of(TeleporterData.Cooldown(Optional.of(tickCount), endTime - tickCount))).attachTo(
+                player
+            )
+        }
+        fun getLore(mode: TeleporterData.Mode): ItemLore{
+            return ItemLore(
+                listOf(
+                    TranslationKey.HOWTO_TOOLTIP.get().setStyle(Style.EMPTY.withItalic(false)).withColor(0x73C7BF),
+                    TranslationKey.from(mode).get().append(TranslationKey.MODE.get()).append(Component.literal(":")).setStyle(Style.EMPTY.withItalic(false)).withColor(0x73C7BF),
+                    when (mode) {
+                        TeleporterData.Mode.Teleport -> TranslationKey.TELEPORT_TOOLTIP
+                        TeleporterData.Mode.Setting -> TranslationKey.SETTING_TOOLTIP
+                    }.get().setStyle(Style.EMPTY.withItalic(false)).withColor(0x73C7BF)
+                )
+            )
         }
     }
 

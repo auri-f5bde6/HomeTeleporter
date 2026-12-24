@@ -1,17 +1,17 @@
 package com.github.auri_f5bde6.home_teleporter
 
-import net.fabricmc.fabric.api.datagen.v1.provider.FabricLanguageProvider
 import net.minecraft.network.chat.Component
+import net.minecraft.network.chat.MutableComponent
 
 class TranslationKey(val key: String) {
 
     private fun extend(key: String): TranslationKey {
         return TranslationKey("${this.key}.${key}")
     }
-    fun get(): Component{
+    fun get(): MutableComponent{
         return Component.translatable(key)
     }
-    fun get(vararg args: Any): Component{
+    fun get(vararg args: Any): MutableComponent{
         return Component.translatable(key, *args)
     }
 
@@ -28,9 +28,14 @@ class TranslationKey(val key: String) {
         val SETTING_COUNTDOWN = COUNTDOWN.extend("setting")
         val TELEPORT_COUNTDOWN = SETTING_COUNTDOWN.extend("teleport")
 
-        private val MODE = TELEPORTER.extend("mode")
+        val MODE = TELEPORTER.extend("mode")
         val TELEPORT_MODE = MODE.extend("teleport")
         val SETTING_MODE = MODE.extend("setting")
+
+        private val TOOLTIP = TELEPORTER.extend("tooltip")
+        val HOWTO_TOOLTIP = TOOLTIP.extend("shift_use")
+        val TELEPORT_TOOLTIP = TOOLTIP.extend("teleport")
+        val SETTING_TOOLTIP = TOOLTIP.extend("setting")
 
         fun from(mode: TeleporterData.Mode): TranslationKey{
             return when(mode){

@@ -1,10 +1,14 @@
 {
+  "home-teleporter.teleporter.mode": " Mode",
   "home-teleporter.teleporter.mode.setting": "Setting",
   "home-teleporter.teleporter.mode.teleport": "Teleport",
   "home-teleporter.teleporter.overlay.countdown.setting": "%ss until confirming setting current position",
   "home-teleporter.teleporter.overlay.countdown.setting.teleport": "%ss until teleporting",
   "home-teleporter.teleporter.overlay.position_unset": "Teleport position not set",
   "home-teleporter.teleporter.overlay.setting_cooldown": "Switch to teleport mode to use (cooldown only for settings)",
+  "home-teleporter.teleporter.tooltip.setting": "Right click item while standing up to set the current position as home",
+  "home-teleporter.teleporter.tooltip.shift_use": "To switch between mode, crouch and right click",
+  "home-teleporter.teleporter.tooltip.teleport": "Right click item while standing up to teleport home",
   "item.home-teleporter.enhanced_teleporter": "Enhanced Teleporter",
   "item.home-teleporter.teleporter": "Basic Teleporter"
 }
