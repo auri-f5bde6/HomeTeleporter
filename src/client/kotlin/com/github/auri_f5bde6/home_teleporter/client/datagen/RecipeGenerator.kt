@@ -1,5 +1,6 @@
 package com.github.auri_f5bde6.home_teleporter.client.datagen
 
+import com.github.auri_f5bde6.home_teleporter.HomeTeleporter
 import com.github.auri_f5bde6.home_teleporter.HomeTeleporterItems
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider
@@ -13,8 +14,9 @@ import net.minecraft.world.item.Items
 import net.minecraft.world.item.crafting.Recipe
 import java.util.concurrent.CompletableFuture
 
-class RecipeGenerator(output: FabricPackOutput,
-                      registriesFuture: CompletableFuture<HolderLookup.Provider>
+class RecipeGenerator(
+    output: FabricPackOutput,
+    registriesFuture: CompletableFuture<HolderLookup.Provider>
 ) : FabricRecipeProvider(output, registriesFuture) {
     override fun createRecipeProvider(
         registries: HolderLookup.Provider,
@@ -30,7 +32,7 @@ class RecipeGenerator(output: FabricPackOutput,
                     .define('L', Items.LAPIS_LAZULI)
                     .define('W', ItemTags.WOOL)
                     .define('P', ItemTags.PLANKS)
-                    .unlockedBy("has_planks",has(ItemTags.PLANKS))
+                    .unlockedBy("has_planks", has(ItemTags.PLANKS))
                     .save(output)
                 shaped(RecipeCategory.MISC, HomeTeleporterItems.ENHANCED_TELEPORTER.component2())
                     .pattern(" L ")
@@ -39,8 +41,16 @@ class RecipeGenerator(output: FabricPackOutput,
                     .define('L', Items.LAPIS_LAZULI)
                     .define('D', Items.DIAMOND)
                     .define('P', ItemTags.PLANKS)
-                    .unlockedBy("has_planks",has(ItemTags.PLANKS))
+                    .unlockedBy("has_planks", has(ItemTags.PLANKS))
                     .save(output)
+                shapeless(RecipeCategory.MISC, HomeTeleporterItems.ENHANCED_TELEPORTER.component2())
+                    .requires(HomeTeleporterItems.ENHANCED_TELEPORTER.component2())
+                    .requires(Items.DIAMOND)
+                    .unlockedBy(
+                        getHasName(HomeTeleporterItems.ENHANCED_TELEPORTER.component2()),
+                        has(HomeTeleporterItems.ENHANCED_TELEPORTER.component2())
+                    )
+                    .save(output, HomeTeleporter.id("repair_enhanced_teleporter").toString())
             }
 
         }
