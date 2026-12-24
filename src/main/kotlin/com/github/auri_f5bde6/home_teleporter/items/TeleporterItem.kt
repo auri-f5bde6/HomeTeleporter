@@ -7,6 +7,7 @@ import com.github.auri_f5bde6.home_teleporter.TranslationKey
 import eu.pb4.polymer.core.api.item.PolymerItem
 import com.github.auri_f5bde6.home_teleporter.mixin.accessors.ItemCooldownsAccessor
 import net.fabricmc.fabric.api.networking.v1.context.PacketContext
+import net.minecraft.network.chat.Component
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.util.Mth
@@ -20,12 +21,21 @@ import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.ItemUseAnimation
 import net.minecraft.world.item.Items
+import net.minecraft.world.item.TooltipFlag
+import net.minecraft.world.item.component.TooltipDisplay
 import net.minecraft.world.item.component.UseCooldown
 import net.minecraft.world.level.Level
 import java.util.Optional
+import java.util.function.Consumer
 import kotlin.math.round
 
-class TeleporterItem(properties: Properties, val settingCooldown: Int, val teleportCooldown: Int, val settingUseDuration: Int, val teleportUseDuration: Int) : Item(properties), PolymerItem {
+class TeleporterItem(
+    properties: Properties,
+    val settingCooldown: Int,
+    val teleportCooldown: Int,
+    val settingUseDuration: Int,
+    val teleportUseDuration: Int
+) : Item(properties), PolymerItem {
 
     fun getMode(player: ServerPlayer): TeleporterData.Mode {
         return TeleporterData.getOrCreate(player).component1()
@@ -175,11 +185,17 @@ class TeleporterItem(properties: Properties, val settingCooldown: Int, val telep
 
     companion object {
         val COOLDOWN_GROUP = HomeTeleporter.id("teleporter_cooldown")
-        val USE_COOLDOWN = UseCooldown(0.0f, Optional.of(COOLDOWN_GROUP))
+
+        val USE_COOLDOWN = UseCooldown(
+            // The cooldown here is just a placeholder,
+            // this is the only way to have to trick the client into respecting COUNTDOWN_GROUP
+            // (ItemStacksMixin disable the application of this number)
+            0.01f,
+            Optional.of(COOLDOWN_GROUP)
+        )
 
         fun reapplyCooldown(
-            player: ServerPlayer,
-            component: TeleporterData
+            player: ServerPlayer, component: TeleporterData
         ): TeleporterData? {
             val f = when (component.mode) {
                 TeleporterData.Mode.Teleport -> TeleporterData::teleportingCooldown
