@@ -87,7 +87,7 @@ class TeleporterItem(
             comp = comp.with(mode = newMode, lastShiftStatus = Optional.empty())
             comp = reapplyCooldown(player, comp) ?: comp
             comp.attachTo(player)
-            player.sendOverlayMessage(TranslationKey.from(newMode).get())
+            player.sendOverlayMessage(TranslationKey.from(newMode).get().withColor(0x73C7BF))
             return InteractionResult.SUCCESS
         } else {
             when (comp.mode) {
@@ -170,7 +170,7 @@ class TeleporterItem(
         when (slot) {
             EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND -> {
                 if (owner.isShiftKeyDown) {
-                    owner.sendOverlayMessage(TranslationKey.from(comp.mode).get())
+                    owner.sendOverlayMessage(TranslationKey.from(comp.mode).get().withColor(0x73C7BF))
                 }
                 if ((owner.isShiftKeyDown != comp.lastShiftStatus.orElse(null))) {
                     val comp = TeleporterData.getOrCreate(owner)
